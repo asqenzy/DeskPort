@@ -40,6 +40,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -48,9 +50,16 @@ jobs:
       - run: npm test
       - run: npm run package:windows
       - run: ./scripts/smoke-windows.ps1 -Archive ./release/DeskPort-0.1.0-windows-x64.zip -ScratchDirectory $env:RUNNER_TEMP
+      - name: Package the source checkout for offline development
+        shell: bash
+        run: |
+          git branch -f deskport-source HEAD
+          git bundle create release/DeskPort-source.bundle refs/heads/deskport-source HEAD
+          git bundle verify release/DeskPort-source.bundle
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deskport-windows-x64
           path: |
             release/*.zip
             release/*.sha256
+            release/*.bundle
