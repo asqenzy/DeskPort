@@ -1,0 +1,25 @@
+{
+  "name": "deskport",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Устанавливаемый клиент удалённого рабочего стола и Wake-on-LAN для своих компьютеров",
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build && node scripts/prepare-dist.mjs",
+    "start": "node relay/server.mjs",
+    "test": "node --test",
+    "test:browser": "playwright test",
+    "package:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1"
+  },
+  "dependencies": {
+    "@novnc/novnc": "1.7.0",
+    "ws": "8.23.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "vite": "8.4.2"
+  }
+}

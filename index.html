@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10201f">
+  <meta name="description" content="DeskPort — удалённый рабочий стол и пробуждение домашних компьютеров.">
+  <title>Мои компьютеры · DeskPort</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script type="module" src="/web/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#devices">К компьютерам</a>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-pc" viewBox="0 0 24 24"><rect x="2.8" y="4.3" width="18.4" height="13" rx="2.4"/><path d="M12 17.5v3M8 20.5h8"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4.5c4-1.6 6.7-1 9 1.1 2.3-2.1 5-2.7 9-1.1v14.3c-3.6-1.3-6.5-.7-9 1.4-2.5-2.1-5.4-2.7-9-1.4zM12 6v14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-diagonal" viewBox="0 0 24 24"><path d="M6.5 17.5 18 6M7.5 6H18v10.5"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2.8v9M7 5.9a8 8 0 1 0 10 0"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 7h8m5 0h5M3 17h3m5 0h10"/><circle cx="13.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="10" r="4.5"/><path d="M12.5 10H21m-3 0v3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.5 6.5h17M9 6V3.5h6V6M6.5 7l.8 13h9.4l.8-13M10 10v7m4-7v7"/></symbol>
+  </svg>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="DeskPort, главная"><img src="/icon.svg" width="36" height="36" alt=""><span>DeskPort</span></a>
+      <nav class="site-nav" aria-label="Главная навигация">
+        <a href="./" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-pc"/></svg><span>Компьютеры</span></a>
+        <a href="/help.html"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>Инструкция</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap workspace" id="devices" tabindex="-1">
+    <div class="page-heading">
+      <h1>Мои компьютеры</h1>
+      <button class="btn btn-primary" type="button" id="add-top" hidden><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Добавить компьютер</button>
+    </div>
+    <p id="offline" class="notice notice-warning" hidden>Нет соединения с сетью. Сохранённые профили доступны для просмотра.</p>
+    <p id="storage-warning" class="notice notice-warning" hidden></p>
+    <p id="activity" class="notice" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+    <div class="workspace-grid">
+      <section class="device-area" aria-label="Сохранённые компьютеры">
+        <div class="empty-card" id="empty">
+          <div class="network-art" aria-hidden="true">
+            <div class="art-contour"></div>
+            <div class="art-network">
+              <span class="art-phone"><i></i></span>
+              <span class="art-cable"><i></i></span>
+              <span class="art-desktop"><span class="art-screen"><i></i><b></b></span><i class="art-stand"></i></span>
+            </div>
+          </div>
+          <div class="empty-body">
+            <h2>Добавьте первый компьютер</h2>
+            <p>Сохраните адрес своего ПК, чтобы открыть его рабочий стол с телефона или другого компьютера.</p>
+            <button type="button" id="add-first" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Добавить компьютер</button>
+          </div>
+        </div>
+        <div id="device-list" class="device-list"></div>
+      </section>
+      <aside class="guide" aria-labelledby="guide-title">
+        <div class="guide-heading"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><h2 id="guide-title">Первое подключение</h2></div>
+        <ol class="guide-steps">
+          <li><div><h3>Подготовьте компьютер</h3><p>Настройте VNC-сервер и доступ через защищённый шлюз.</p></div></li>
+          <li><div><h3>Добавьте адрес</h3><p>Сохраните WSS-адрес шлюза в профиле компьютера.</p></div></li>
+          <li><div><h3>Откройте сеанс</h3><p>Нажмите «Подключиться» и пройдите проверку VNC-сервера.</p></div></li>
+        </ol>
+        <a class="guide-link" href="/help.html">Открыть инструкцию<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </aside>
+    </div>
+    <footer class="privacy-line"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Профили компьютеров хранятся на этом устройстве.</footer>
+    <noscript><p class="notice">Включите JavaScript в браузере, чтобы пользоваться DeskPort.</p></noscript>
+  </main>
+  <dialog class="dp-dialog" id="profile-dialog" aria-labelledby="profile-title">
+    <form id="profile-form" class="dp-form">
+      <div class="dialog-heading"><h2 id="profile-title">Добавить компьютер</h2><button class="icon-btn" type="button" data-close aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="fields">
+        <label class="field">Название<input name="label" placeholder="Домашний ПК" maxlength="80" required autofocus autocomplete="off"></label>
+        <label class="field">Адрес рабочего стола<input name="url" type="url" inputmode="url" placeholder="wss://pc.example.net/websockify" required maxlength="2048" autocapitalize="none" spellcheck="false" autocomplete="off">
+          <span class="hint">Защищённый WebSocket-адрес вашего VNC-шлюза.</span></label>
+        <details id="wake-options" class="advanced"><summary>Удалённое пробуждение</summary>
+          <div class="advanced-body">
+            <label class="field">Идентификатор компьютера<input name="deviceId" maxlength="64" placeholder="home-pc" autocapitalize="none" spellcheck="false" autocomplete="off"><span class="hint">Имя компьютера из конфигурации сервера пробуждения.</span></label>
+            <label class="field">Адрес сервера пробуждения<input name="relay" type="url" inputmode="url" placeholder="https://relay.example.net" maxlength="2048" autocapitalize="none" spellcheck="false" autocomplete="off"><span class="hint">Оставьте пустым, если сервер расположен по адресу DeskPort.</span></label>
+          </div>
+        </details>
+        <p id="profile-error" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-danger-link" id="delete-profile" hidden><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Удалить</button>
+        <button type="button" class="btn btn-plain" data-close>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="dp-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+    <form class="dp-form" id="confirm-form">
+      <div class="dialog-heading"><h2 id="confirm-title">Удалить профиль?</h2><button class="icon-btn" type="button" data-close aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="fields"><p class="dialog-copy" id="confirm-description"></p></div>
+      <div class="dialog-actions"><button type="button" class="btn btn-plain" data-close autofocus>Отмена</button><button type="submit" class="btn btn-danger">Удалить профиль</button></div>
+    </form>
+  </dialog>
+  <dialog class="dp-dialog" id="wake-dialog" aria-labelledby="wake-title">
+    <form class="dp-form" id="wake-form">
+      <div class="dialog-heading"><h2 id="wake-title">Разбудить компьютер</h2><button class="icon-btn" type="button" data-close aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="fields">
+        <p class="dialog-copy" id="wake-description"></p>
+        <label class="field">Токен сервера<input name="token" type="password" maxlength="1024" required autocomplete="off" autocapitalize="none" spellcheck="false" autofocus><span class="hint">Токен будет использован для этой команды.</span></label>
+        <p id="wake-error" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="btn btn-plain" data-close>Отмена</button><button id="submit-wake" type="submit" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-power"/></svg><span>Разбудить</span></button></div>
+    </form>
+  </dialog>
+</body>
+</html>
