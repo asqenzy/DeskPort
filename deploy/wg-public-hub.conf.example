@@ -1,0 +1,18 @@
+# Existing Internet-reachable Linux node. Routes only the selected VPN flows.
+[Interface]
+Address = 10.77.0.254/32
+ListenPort = 51820
+PrivateKey = REPLACE_WITH_PUBLIC_HUB_PRIVATE_KEY
+
+[Peer]
+PublicKey = REPLACE_WITH_HOME_NODE_PUBLIC_KEY
+AllowedIPs = 10.77.0.1/32
+
+[Peer]
+PublicKey = REPLACE_WITH_PHONE_PUBLIC_KEY
+AllowedIPs = 10.77.0.2/32
+
+# Uncomment only when the managed PC is separate from the home node.
+# [Peer]
+# PublicKey = REPLACE_WITH_PC_PUBLIC_KEY
+# AllowedIPs = 10.77.0.3/32

@@ -1,0 +1,14 @@
+{
+	auto_https off
+}
+
+# Secondary PC only. Its firewall permits this port from 10.77.0.1 only.
+http://10.77.0.3:8788 {
+	bind 10.77.0.3
+	handle /screen {
+		reverse_proxy 127.0.0.1:8787
+	}
+	handle {
+		respond 404
+	}
+}

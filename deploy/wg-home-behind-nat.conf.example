@@ -1,0 +1,10 @@
+# Home host (minimal) or always-on home node (split topology).
+[Interface]
+Address = 10.77.0.1/32
+PrivateKey = REPLACE_WITH_HOME_NODE_PRIVATE_KEY
+
+[Peer]
+PublicKey = REPLACE_WITH_PUBLIC_HUB_PUBLIC_KEY
+Endpoint = 203.0.113.8:51820
+AllowedIPs = 10.77.0.2/32, 10.77.0.3/32
+PersistentKeepalive = 25

@@ -1,0 +1,21 @@
+{
+	auto_https disable_redirects
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
+}
+
+# Always-on home node. The .3 destination is reached inside WireGuard.
+https://10.77.0.1 {
+	bind 10.77.0.1
+	tls internal
+	handle /screen {
+		reverse_proxy 10.77.0.3:8788 {
+			header_up Host {upstream_hostport}
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8787
+	}
+}
