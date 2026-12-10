@@ -14,6 +14,23 @@ export function suggestedEndpoint(page) {
   return '';
 }
 
+export function localCheckEndpoint(page) {
+  return loopbackHosts.has(page.hostname) ? suggestedEndpoint(page) : '';
+}
+
+// Accept an address copied from the launch window or the browser address bar.
+// The saved profile still uses the original, version-1 WebSocket format.
+export function endpointFromInput(value, page) {
+  const raw = String(value ?? '').trim();
+  if (!/^https?:\/\//i.test(raw)) return raw;
+  try {
+    const origin = endpoint(raw, 'relay', page);
+    return suggestedEndpoint(new URL(origin));
+  } catch {
+    throw new ProfileError('url', 'Вставьте HTTPS-ссылку на главную DeskPort без пути и параметров или полный WSS-адрес экрана.');
+  }
+}
+
 class ProfileError extends Error {
   constructor(field, message) {
     super(message);

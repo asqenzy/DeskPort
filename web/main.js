@@ -1,6 +1,6 @@
 import './app.css';
 import './install.js';
-import { newProfileId, parseProfiles, storageKey, suggestedEndpoint, validateProfile, wakeAddress } from './ui-profiles.js';
+import { endpointFromInput, localCheckEndpoint, newProfileId, parseProfiles, storageKey, suggestedEndpoint, validateProfile, wakeAddress } from './ui-profiles.js';
 
 const byId = id => document.getElementById(id);
 const empty = byId('empty');
@@ -12,6 +12,7 @@ const confirmDialog = byId('confirm-dialog');
 const wakeDialog = byId('wake-dialog');
 const wakeForm = byId('wake-form');
 const activity = byId('activity');
+const localEndpoint = localCheckEndpoint(location);
 const warning = byId('storage-warning');
 const fields = ['label', 'url', 'deviceId', 'relay'];
 let profiles = [];
@@ -110,7 +111,8 @@ function deviceCard(profile) {
   title.textContent = profile.label;
   const host = document.createElement('span');
   host.className = 'device-host';
-  host.textContent = new URL(profile.url).host;
+  const endpoint = new URL(profile.url);
+  host.textContent = endpoint.host + (endpoint.pathname === '/screen' ? '' : endpoint.pathname);
   info.append(title, host);
   const edit = action('Настроить профиль «' + profile.label + '»', 'icon-btn', 'settings', button => openProfile(profile, button));
   const actions = document.createElement('div');
@@ -126,6 +128,11 @@ function deviceCard(profile) {
 function render() {
   empty.hidden = profiles.length > 0;
   addTop.hidden = !profiles.length;
+  byId('check-local-first').hidden = !localEndpoint;
+  byId('setup-first').hidden = Boolean(localEndpoint);
+  const checkInGuide = Boolean(localEndpoint && profiles.length);
+  byId('check-local').hidden = !checkInGuide;
+  byId('local-instructions').hidden = checkInGuide;
   list.replaceChildren(...profiles.map(deviceCard));
 }
 
@@ -175,6 +182,7 @@ profileForm.addEventListener('submit', event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(profileForm));
   try {
+    data.url = endpointFromInput(data.url, location);
     const next = { id: editing?.id ?? newProfileId(), ...validateProfile(data, location) };
     saveChange(editing, next);
     profileDialog.close();
@@ -220,10 +228,18 @@ async function connectTo(profile, button) {
   sessionActive = true;
   opener = button;
   button.disabled = true;
+  const originalLabel = button.textContent;
+  const originalNodes = Array.from(button.childNodes);
+  button.setAttribute('aria-busy', 'true');
+  button.textContent = 'Открываем сеанс…';
+  button.setAttribute('aria-label', originalLabel + '. Открываем сеанс');
   showNotice('');
   function release() {
     sessionActive = false;
     button.disabled = false;
+    button.removeAttribute('aria-busy');
+    button.removeAttribute('aria-label');
+    button.replaceChildren(...originalNodes);
     returnFocus(profile.id);
   }
   try {
@@ -328,6 +344,11 @@ document.querySelectorAll('[data-close]').forEach(button => button.addEventListe
 }));
 confirmDialog.addEventListener('cancel', () => queueMicrotask(() => returnFocus(editing?.id)));
 byId('add-first').addEventListener('click', event => openProfile(null, event.currentTarget));
+if (localEndpoint) {
+  for (const localButton of [byId('check-local-first'), byId('check-local')]) {
+    localButton.addEventListener('click', () => connectTo({ url: localEndpoint, label: 'Этот компьютер' }, localButton));
+  }
+}
 addTop.addEventListener('click', event => openProfile(null, event.currentTarget));
 window.addEventListener('storage', event => {
   if (storageMode !== 'persistent' || (event.key !== storageKey && event.key !== null)) return;
