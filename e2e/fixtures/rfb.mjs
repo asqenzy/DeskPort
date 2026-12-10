@@ -127,7 +127,7 @@ async function listen(server) {
   return server.address().port;
 }
 
-export async function syntheticDesktop(origin) {
+export async function syntheticTcpDesktop() {
   const fixture = { keys: [], pointer: [], errors: [], pixel, password };
   const sockets = new Set();
   const desktop = createTcpServer((socket) => {
@@ -136,18 +136,29 @@ export async function syntheticDesktop(origin) {
     handleDesktop(socket, fixture);
   });
   const targetPort = await listen(desktop);
+  return {
+    ...fixture, targetPort,
+    async close() {
+      const closed = once(desktop, 'close');
+      for (const socket of sockets) socket.destroy();
+      desktop.close();
+      await closed;
+    },
+  };
+}
+
+export async function syntheticDesktop(origin) {
+  const fixture = await syntheticTcpDesktop();
   const http = createHttpServer();
-  attachScreenBridge(http, { targetPort, allowedOrigins: [origin] });
+  attachScreenBridge(http, { targetPort: fixture.targetPort, allowedOrigins: [origin] });
   const port = await listen(http);
   return {
     ...fixture,
     url: 'ws://127.0.0.1:' + port + '/screen',
     async close() {
-      const closed = Promise.all([once(desktop, 'close'), once(http, 'close')]);
-      for (const socket of sockets) socket.destroy();
-      desktop.close();
+      const closed = once(http, 'close');
       http.close();
-      await closed;
+      await Promise.all([fixture.close(), closed]);
     },
   };
 }
