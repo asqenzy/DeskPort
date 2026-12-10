@@ -6,6 +6,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    # A child of npm or pwsh can inherit PowerShell 7 modules first.
+    $nativeModules = [IO.Path]::Combine($PSHOME, 'Modules')
+    $otherModules = @($env:PSModulePath -split ';' | Where-Object { $_ -and $_ -ne $nativeModules })
+    $env:PSModulePath = (@($nativeModules) + $otherModules) -join ';'
+}
 $zip = (Resolve-Path -LiteralPath $Archive).Path
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw) -split '\s+')[0]
 $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -43,6 +49,20 @@ function Stop-SmokeChild($process, $appDirectory) {
 
 try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $reader = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        foreach ($name in @('dist/index.html', 'runtime/node.exe')) {
+            if (-not $reader.GetEntry($name)) { throw "Missing standard ZIP path: $name" }
+        }
+        $previousName = $null
+        foreach ($entry in $reader.Entries) {
+            if ($entry.FullName.Contains('\')) { throw 'Backslash found in ZIP entry name.' }
+            if ($null -ne $previousName -and [StringComparer]::Ordinal.Compare($previousName, $entry.FullName) -ge 0) {
+                throw 'Unsorted or duplicate ZIP entry name.'
+            }
+            $previousName = $entry.FullName
+        }
+    } finally { $reader.Dispose() }
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $appRoot)
     foreach ($required in @('DeskPort.cmd', 'Configure DeskPort.cmd', 'runtime/LICENSE', 'dist/sw.js')) {
         if (-not (Test-Path -LiteralPath (Join-Path $appRoot $required) -PathType Leaf)) { throw "Missing $required." }

@@ -3,6 +3,13 @@ param([switch] $SkipBuild)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    # npm can start Windows PowerShell with a PowerShell 7 module path.
+    # Prefer the modules shipped with this process, including Get-FileHash.
+    $nativeModules = [IO.Path]::Combine($PSHOME, 'Modules')
+    $otherModules = @($env:PSModulePath -split ';' | Where-Object { $_ -and $_ -ne $nativeModules })
+    $env:PSModulePath = (@($nativeModules) + $otherModules) -join ';'
+}
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $release = Join-Path $project 'release'
 $nodePath = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
@@ -78,8 +85,27 @@ try {
     $runtimeInfo = "Node.js $version win-x64`r`nSHA-256 $runtimeHash`r`n$manifestUrl`r`n$licenseUrl`r`n"
     [IO.File]::WriteAllText((Join-Path $payload 'runtime/VERSION.txt'), $runtimeInfo)
 
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::CreateFromDirectory($payload, $tempZip, [IO.Compression.CompressionLevel]::Optimal, $false)
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    # ZIP names use '/' even on Windows. The same payload and .NET runtime
+    # produce the same order, timestamps and archive checksum on repeat runs.
+    $prefix = $payload + [IO.Path]::DirectorySeparatorChar
+    [string[]] $names = @(foreach ($source in [IO.Directory]::EnumerateFiles($payload, '*', [IO.SearchOption]::AllDirectories)) {
+        $source.Substring($prefix.Length).Replace('\', '/')
+    })
+    [Array]::Sort($names, [StringComparer]::Ordinal)
+    $stamp = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+    $zip = [IO.Compression.ZipFile]::Open($tempZip, [IO.Compression.ZipArchiveMode]::Create, [Text.Encoding]::UTF8)
+    try {
+        foreach ($name in $names) {
+            $entry = $zip.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
+            $entry.LastWriteTime = $stamp
+            $source = [IO.File]::OpenRead((Join-Path $payload $name))
+            try {
+                $output = $entry.Open()
+                try { $source.CopyTo($output) } finally { $output.Dispose() }
+            } finally { $source.Dispose() }
+        }
+    } finally { $zip.Dispose() }
     $sha = (Get-FileHash -LiteralPath $tempZip -Algorithm SHA256).Hash.ToLowerInvariant()
     Move-Item -LiteralPath $tempZip -Destination $archive -Force
     [IO.File]::WriteAllText($shaFile, "$sha  $archiveName`n")
