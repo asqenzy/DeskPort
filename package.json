@@ -1,6 +1,6 @@
 {
   "name": "deskport",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "description": "Устанавливаемый клиент удалённого рабочего стола и Wake-on-LAN для своих компьютеров",
@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build && node scripts/prepare-dist.mjs",
+    "build:site": "node scripts/build-site.mjs",
     "start": "node relay/server.mjs",
     "test": "node --test",
     "test:browser": "playwright test",

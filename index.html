@@ -31,13 +31,22 @@
       <a class="brand" href="./" aria-label="DeskPort, главная"><img src="/icon.svg" width="36" height="36" alt=""><span>DeskPort</span></a>
       <nav class="site-nav" aria-label="Главная навигация">
         <a href="./" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-pc"/></svg><span>Компьютеры</span></a>
-        <a href="/help.html"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>Инструкция</span></a>
+        <a class="setup-nav" href="./guides/setup.html"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>Как подключиться</span><svg class="i nav-arrow" aria-hidden="true"><use href="#i-diagonal"/></svg></a>
       </nav>
     </div>
   </header>
+  <template id="network-illustration">
+    <div class="network-art" aria-hidden="true">
+      <div class="art-contour"></div>
+      <div class="art-network">
+        <span class="art-desktop"><span class="art-screen"><i></i><b></b></span><i class="art-stand"></i></span>
+            <span class="art-phone"></span>
+      </div>
+    </div>
+  </template>
   <main class="wrap workspace" id="devices" tabindex="-1">
     <div class="page-heading">
-      <h1>Мои компьютеры</h1>
+      <div class="page-title"><h1>Мои компьютеры</h1><p id="device-summary" hidden></p></div>
       <button class="btn btn-primary" type="button" id="add-top" hidden><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Добавить компьютер</button>
     </div>
     <p id="offline" class="notice notice-warning" hidden>Нет соединения с сетью. Сохранённые профили доступны для просмотра.</p>
@@ -46,17 +55,9 @@
     <div class="workspace-grid">
       <section class="device-area" aria-label="Сохранённые компьютеры">
         <div class="empty-card" id="empty">
-          <div class="network-art" aria-hidden="true">
-            <div class="art-contour"></div>
-            <div class="art-network">
-              <span class="art-phone"><i></i></span>
-              <span class="art-cable"><i></i></span>
-              <span class="art-desktop"><span class="art-screen"><i></i><b></b></span><i class="art-stand"></i></span>
-            </div>
-          </div>
           <div class="empty-body">
             <h2>Добавьте первый компьютер</h2>
-            <p>Сохраните имя и адрес компьютера. В следующий раз его рабочий стол откроется прямо из карточки.</p>
+            <p>Укажите адрес DeskPort на вашем ПК, чтобы открыть его рабочий стол с этого устройства.</p>
             <div class="empty-actions">
               <button type="button" id="add-first" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Добавить компьютер</button>
               <button type="button" id="check-local-first" class="btn btn-plain" hidden><svg class="i" aria-hidden="true"><use href="#i-pc"/></svg>Проверить этот ПК</button>
