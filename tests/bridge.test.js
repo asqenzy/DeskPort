@@ -51,3 +51,22 @@ test('отклоняет посторонние origin, произвольные
 test('конфигурация отклоняет незашифрованный внешний origin', () => {
   assert.throws(() => attachScreenBridge(createServer(), { allowedOrigins: ['http://example.test'] }));
 });
+
+test('остановка HTTP-сервера завершает открытый экран и соединение VNC', { timeout: 5000 }, async (t) => {
+  const backend = tcpServer();
+  const targetPort = await listen(backend);
+  t.after(() => backend.close());
+  const server = createServer();
+  const bridge = attachScreenBridge(server, { targetPort, allowedOrigins: [origin] });
+  const port = await listen(server);
+  const connected = once(backend, 'connection');
+  const ws = new WebSocket('ws://127.0.0.1:' + port + '/screen', { origin });
+  t.after(() => { ws.terminate(); bridge.close(); });
+  await once(ws, 'open');
+  const [peer] = await connected;
+  peer.resume();
+  const ended = Promise.all([once(ws, 'close'), once(peer, 'close'), once(server, 'close')]);
+  server.close();
+  await ended;
+  assert.equal(backend.listening, true);
+});

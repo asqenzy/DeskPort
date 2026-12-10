@@ -1,18 +1,56 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
+import { createServer } from 'node:net';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createRelay, parseConfig } from '../relay/server.mjs';
+import { promisify } from 'node:util';
+import { createRelay, parseConfig, startRelay } from '../relay/server.mjs';
 import { createMagicPacket } from '../relay/wol.mjs';
 
 const token = randomBytes(32).toString('base64url');
 const device = { id: 'my-pc', mac: '02:11:22:33:44:55', address: '127.0.0.1' };
 const bearer = { authorization: 'Bearer ' + token, 'content-type': 'application/json' };
+
+test('occupied port rejects without side effects; same process retries and CLI explains failure', async t => {
+  const keys = ['DESKPORT_CONFIG', 'DESKPORT_PORT', 'DESKPORT_SCREEN_ORIGIN', 'DESKPORT_VNC_PORT', 'DESKPORT_VNC_HOST'];
+  const previous = new Map(keys.map(key => [key, process.env[key]]));
+  for (const key of keys) delete process.env[key];
+  t.after(() => {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  const occupied = createServer();
+  await once(occupied.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => { if (occupied.listening) occupied.close(); });
+  const { port } = occupied.address();
+  process.env.DESKPORT_PORT = String(port);
+  process.env.DESKPORT_SCREEN_ORIGIN = 'http://127.0.0.1:' + port;
+  const previousExit = process.exitCode;
+  const errorLog = t.mock.method(console, 'error');
+  await assert.rejects(startRelay(), { code: 'EADDRINUSE' });
+  assert.equal(errorLog.mock.callCount(), 0);
+  assert.equal(process.exitCode, previousExit);
+  const cli = fileURLToPath(new URL('../relay/server.mjs', import.meta.url));
+  await assert.rejects(promisify(execFile)(process.execPath, [cli]), error => {
+    assert.equal(error.code, 1);
+    assert.match(error.stderr, /порт DeskPort уже занят/i);
+    return true;
+  });
+  await new Promise(resolveClosed => occupied.close(resolveClosed));
+  const relay = await startRelay();
+  t.after(() => new Promise(resolveClosed => { relay.close(resolveClosed); relay.closeAllConnections(); }));
+  assert.equal(relay.listening, true);
+  assert.equal(relay.address().port, port);
+  assert.equal((await fetch('http://127.0.0.1:' + port + '/api/health')).status, 200);
+});
 
 async function start(t, raw = { devices: [device] }, options) {
   const server = createRelay(parseConfig(raw, token), options);
