@@ -97,3 +97,21 @@ try {
 } catch {
     Write-Output 'Windows не предоставила список слушающих TCP-портов.'
 }
+
+try {
+    $udpPort = 5900
+    $udpSockets = @(Get-NetUDPEndpoint | Where-Object { $_.LocalPort -eq $udpPort })
+    if (!$udpSockets.Count) {
+        Write-Output "UDP ${udpPort}: нет привязки."
+    }
+    foreach ($socket in $udpSockets) {
+        $ip = [System.Net.IPAddress]::Parse($socket.LocalAddress)
+        if ($ip.IsIPv4MappedToIPv6) { $ip = $ip.MapToIPv4() }
+        $owner = Get-Process -Id $socket.OwningProcess -ErrorAction SilentlyContinue
+        $scope = if ([System.Net.IPAddress]::IsLoopback($ip)) { 'loopback' } else { 'вне loopback' }
+        $component = if ($owner -and $owner.ProcessName -eq 'winvnc') { 'winvnc.exe' } else { 'другой или неизвестный процесс' }
+        Write-Output ("UDP {0}: {1}; владелец: {2} (PID {3})." -f $udpPort, $scope, $component, $socket.OwningProcess)
+    }
+} catch {
+    Write-Output 'Windows не предоставила сведения об UDP-порте 5900.'
+}
