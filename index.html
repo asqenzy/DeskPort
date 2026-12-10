@@ -16,6 +16,7 @@
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-pc" viewBox="0 0 24 24"><rect x="2.8" y="4.3" width="18.4" height="13" rx="2.4"/><path d="M12 17.5v3M8 20.5h8"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4m-3 13.5h2"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4.5c4-1.6 6.7-1 9 1.1 2.3-2.1 5-2.7 9-1.1v14.3c-3.6-1.3-6.5-.7-9 1.4-2.5-2.1-5.4-2.7-9-1.4zM12 6v14"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h15m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-diagonal" viewBox="0 0 24 24"><path d="M6.5 17.5 18 6M7.5 6H18v10.5"/></symbol>
@@ -55,20 +56,32 @@
           </div>
           <div class="empty-body">
             <h2>Добавьте первый компьютер</h2>
-            <p>Сохраните адрес своего ПК, чтобы открыть его рабочий стол с телефона или другого компьютера.</p>
-            <button type="button" id="add-first" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Добавить компьютер</button>
+            <p>Сохраните имя и адрес компьютера. В следующий раз его рабочий стол откроется прямо из карточки.</p>
+            <div class="empty-actions">
+              <button type="button" id="add-first" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Добавить компьютер</button>
+              <button type="button" id="check-local-first" class="btn btn-plain" hidden><svg class="i" aria-hidden="true"><use href="#i-pc"/></svg>Проверить этот ПК</button>
+              <a class="btn btn-plain" id="setup-first" href="/help.html">Настроить подключение</a>
+            </div>
           </div>
         </div>
         <div id="device-list" class="device-list"></div>
       </section>
       <aside class="guide" aria-labelledby="guide-title">
-        <div class="guide-heading"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><h2 id="guide-title">Первое подключение</h2></div>
-        <ol class="guide-steps">
-          <li><div><h3>Подготовьте компьютер</h3><p>Настройте VNC-сервер и доступ через защищённый шлюз.</p></div></li>
-          <li><div><h3>Добавьте адрес</h3><p>Сохраните WSS-адрес шлюза в профиле компьютера.</p></div></li>
-          <li><div><h3>Откройте сеанс</h3><p>Нажмите «Подключиться» и пройдите проверку VNC-сервера.</p></div></li>
-        </ol>
-        <a class="guide-link" href="/help.html">Открыть инструкцию<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <div class="guide-heading"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><h2 id="guide-title">Настройка подключения</h2></div>
+        <div class="guide-path">
+          <div class="guide-path-icon"><svg class="i" aria-hidden="true"><use href="#i-pc"/></svg></div>
+          <div><h3>На своём компьютере</h3><p>Запустите DeskPort и VNC-сервер на ПК, затем проверьте его экран.</p>
+            <button type="button" class="guide-action" id="check-local" hidden>Проверить этот ПК<svg class="i" aria-hidden="true"><use href="#i-diagonal"/></svg></button>
+            <a class="guide-action" id="local-instructions" href="/help.html#local">Настроить на ПК<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+        </div>
+        <div class="guide-path">
+          <div class="guide-path-icon"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg></div>
+          <div><h3>С телефона вне дома</h3><p>Соедините устройства через WireGuard и откройте DeskPort по HTTPS через Caddy.</p>
+            <a class="guide-action" href="/help.html#remote">Настроить доступ с телефона<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+        </div>
+        <a class="guide-link" href="/help.html">Инструкция по бесплатной настройке<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </aside>
     </div>
     <footer class="privacy-line"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Профили компьютеров хранятся на этом устройстве.</footer>
@@ -79,8 +92,8 @@
       <div class="dialog-heading"><h2 id="profile-title">Добавить компьютер</h2><button class="icon-btn" type="button" data-close aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <div class="fields">
         <label class="field">Название<input name="label" placeholder="Домашний ПК" maxlength="80" required autofocus autocomplete="off"></label>
-        <label class="field">Адрес рабочего стола<input name="url" type="url" inputmode="url" placeholder="wss://pc.example.net/websockify" required maxlength="2048" autocapitalize="none" spellcheck="false" autocomplete="off">
-          <span class="hint">Защищённый WebSocket-адрес вашего VNC-шлюза.</span></label>
+        <label class="field">Адрес подключения<input name="url" type="url" inputmode="url" placeholder="https://pc.example.net" required maxlength="2048" autocapitalize="none" spellcheck="false" autocomplete="off">
+          <span class="hint">Подойдёт ссылка на главную DeskPort или полный WSS-адрес экрана.</span></label>
         <details id="wake-options" class="advanced"><summary>Удалённое пробуждение</summary>
           <div class="advanced-body">
             <label class="field">Идентификатор компьютера<input name="deviceId" maxlength="64" placeholder="home-pc" autocapitalize="none" spellcheck="false" autocomplete="off"><span class="hint">Имя компьютера из конфигурации сервера пробуждения.</span></label>

@@ -9,3 +9,6 @@ playwright-report/
 *.local.json
 relay/config.json
 *.log
+deploy/*.conf
+deploy/*.key
+deploy/*.pem
