@@ -1,0 +1,56 @@
+name: DeskPort checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      windows_package:
+        description: Build and verify the portable Windows x64 archive
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop-and-mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:browser
+      - name: Install a local X11 display and VNC server
+        run: sudo apt-get install -y --no-install-recommends xvfb xauth x11vnc python3-tk
+      - name: Control a real X11 desktop over VNC
+        run: DESKPORT_REAL_VNC=1 bash scripts/ci-x11.sh
+
+  windows-portable:
+    if: github.event_name == 'workflow_dispatch' && inputs.windows_package
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run package:windows
+      - run: ./scripts/smoke-windows.ps1 -Archive ./release/DeskPort-0.1.0-windows-x64.zip -ScratchDirectory $env:RUNNER_TEMP
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deskport-windows-x64
+          path: |
+            release/*.zip
+            release/*.sha256
