@@ -1,0 +1,8 @@
+{
+  "port": 8787,
+  "screenOrigin": "",
+  "vncHost": "127.0.0.1",
+  "vncPort": 5900,
+  "relayConfig": "",
+  "wakeTokenFile": ""
+}
