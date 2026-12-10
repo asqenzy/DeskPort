@@ -40,14 +40,17 @@ $shaFile = "$archive.sha256"
 [IO.Directory]::CreateDirectory($payload) | Out-Null
 
 try {
-    foreach ($directory in @('runtime', 'windows', 'node_modules/ws', 'relay', 'server', 'docs', 'scripts')) {
+    foreach ($directory in @('runtime', 'windows', 'node_modules/ws', 'relay', 'server', 'docs', 'scripts', 'deploy')) {
         [IO.Directory]::CreateDirectory((Join-Path $payload $directory)) | Out-Null
     }
 
     # Stage only release files. Local profiles, relay configs and tokens must
     # never be included when building on a configured workstation.
     $files = @(
-        'LICENSE', 'README.md', 'docs/setup.md', 'THIRD_PARTY.md',
+        'LICENSE', 'README.md', 'docs/setup.md', 'docs/free-network.md', 'THIRD_PARTY.md',
+        'deploy/Caddyfile', 'deploy/Caddyfile.pc', 'deploy/Caddyfile.split',
+        'deploy/wg-hub.conf.example', 'deploy/wg-phone.conf.example', 'deploy/wg-pc.conf.example',
+        'deploy/wg-public-hub.conf.example', 'deploy/wg-home-behind-nat.conf.example',
         'relay/server.mjs', 'relay/wol.mjs', 'relay/README.md', 'relay/devices.example.json',
         'server/screen-bridge.mjs', 'scripts/check-windows.ps1',
         'windows/launcher.mjs', 'windows/settings.example.json',

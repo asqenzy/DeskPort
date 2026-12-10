@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { buildGuides } from './build-guides.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const out = path.join(root, 'dist');
@@ -14,8 +15,10 @@ await cp(novnc, path.join(out, 'sources/novnc'), { recursive: true });
 await copyFile(path.join(root, 'THIRD_PARTY.md'), path.join(notices, 'index.txt'));
 
 const entries = await readdir(path.join(out, 'assets'), { withFileTypes: true });
+const guides = await buildGuides(root, out);
 const shell = ['/index.html', '/help.html', '/help.css', '/manifest.webmanifest', '/icon.svg',
   '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
+  '/guides.css', ...guides,
   ...entries.filter(item => item.isFile()).map(item => '/assets/' + item.name).sort()];
 const hash = createHash('sha256');
 for (const name of shell) hash.update(name).update(await readFile(path.join(out, name)));
