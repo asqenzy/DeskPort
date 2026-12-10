@@ -1,0 +1,16 @@
+.manual {
+  width: min(74ch, calc(100% - 32px));
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px) 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.manual h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; }
+.manual h2 { margin: 2rem 0 .75rem; }
+.manual h3 { margin-top: 1.5rem; }
+.manual ol, .manual ul { padding-inline-start: 1.5rem; }
+.manual pre { padding: 1rem; overflow-x: auto; white-space: pre; border-radius: .6rem; color: #e4f2e9; background: #19382d; }
+.manual pre code { color: inherit; background: transparent; padding: 0; white-space: pre; }
+.manual table { display: block; overflow-x: auto; border-collapse: collapse; }
+.manual th, .manual td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--edge); }
+.manual :target { scroll-margin-block-start: 1rem; }
