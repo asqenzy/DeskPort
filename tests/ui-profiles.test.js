@@ -1,10 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseProfiles, suggestedEndpoint, validateProfile, wakeAddress } from '../web/ui-profiles.js';
+import { endpointFromInput, localCheckEndpoint, parseProfiles, suggestedEndpoint, validateProfile, wakeAddress } from '../web/ui-profiles.js';
 
 const page = new URL('https://desk.example.test');
 const local = new URL('http://127.0.0.1:4173');
 const raw = { label: ' Дом ', url: 'wss://desk.example.test/screen', deviceId: ' HOME_1 ', relay: '' };
+
+test('предлагает разовый локальный сеанс только на компьютере, где открыт loopback-шлюз', () => {
+  assert.equal(localCheckEndpoint(local), 'ws://127.0.0.1:4173/screen');
+  assert.equal(localCheckEndpoint(new URL('https://localhost:8443')), 'wss://localhost:8443/screen');
+  assert.equal(localCheckEndpoint(page), '');
+  assert.equal(localCheckEndpoint(new URL('https://localhost.example.test')), '');
+});
+
+test('при добавлении профиля превращает ссылку на приложение в совместимый адрес экрана', () => {
+  assert.equal(endpointFromInput(' https://desk.example.test:8443/ ', page), 'wss://desk.example.test:8443/screen');
+  assert.equal(endpointFromInput('http://127.0.0.1:4173', local), 'ws://127.0.0.1:4173/screen');
+  assert.equal(endpointFromInput(raw.url, page), raw.url);
+  for (const address of ['http://192.168.3.2', 'https://bob@desk.example.test', 'https://desk.example.test/?token=hello', 'https://desk.example.test/other']) {
+    assert.throws(() => endpointFromInput(address, page), { field: 'url' });
+  }
+  assert.throws(() => endpointFromInput('http://127.0.0.1', page), { field: 'url' });
+});
 
 test('предлагает шлюз по адресу установленного приложения', () => {
   assert.equal(suggestedEndpoint(page), 'wss://desk.example.test/screen');

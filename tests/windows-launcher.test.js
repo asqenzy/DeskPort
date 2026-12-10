@@ -45,7 +45,7 @@ function run(dir, args = [], overrides = {}) {
     async ready() {
       const deadline = Date.now() + 6000;
       while (Date.now() < deadline && child.exitCode === null) {
-        if (output.includes('tailscale serve --bg')) return;
+        if (output.includes('reverse_proxy ')) return;
         await delay(25);
       }
       assert.fail('Portable did not start. ' + output);
@@ -81,7 +81,9 @@ test('portable auto-selects around occupied 8787, retains its port, and opens th
     await first.ready();
     ({ port } = JSON.parse(await readFile(join(dir, 'deskport-port.local.json'), 'utf8')));
     assert.ok(port > 8787);
-    assert.ok(first.output().includes('tailscale serve --bg http://127.0.0.1:' + port));
+    assert.ok(first.output().includes('reverse_proxy 127.0.0.1:' + port));
+    assert.ok(first.output().includes('Локальная диагностика — http://127.0.0.1:' + port + '/api/health'));
+    assert.equal(first.output().includes('Tailscale'), false);
     assert.ok(first.output().includes('Откройте http://127.0.0.1:' + port + '/'));
     const health = await fetch('http://127.0.0.1:' + port + '/api/health');
     assert.deepEqual(await health.json(), { ok: true });
@@ -112,7 +114,9 @@ test('portable auto-selects around occupied 8787, retains its port, and opens th
   try {
     await https.ready();
     assert.ok(https.output().includes('Откройте https://owner.example.test/'));
-    assert.ok(https.output().includes('tailscale serve --bg http://127.0.0.1:' + port));
+    assert.ok(https.output().includes('reverse_proxy 127.0.0.1:' + port));
+    assert.ok(https.output().includes('HTTPS-адрес DeskPort в вашей сети — https://owner.example.test'));
+    assert.ok(https.output().includes('Локальная диагностика — http://127.0.0.1:' + port + '/api/health'));
   } finally { await https.stop(); }
 
   const explicit = run(dir, [], { DESKPORT_PORT: '8787' });
