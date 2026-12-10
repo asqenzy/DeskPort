@@ -12,6 +12,10 @@ const confirmDialog = byId('confirm-dialog');
 const wakeDialog = byId('wake-dialog');
 const wakeForm = byId('wake-form');
 const activity = byId('activity');
+const illustration = byId('network-illustration');
+empty.prepend(illustration.content.cloneNode(true));
+const profileForms = { one: 'профиль', few: 'профиля', many: 'профилей', other: 'профилей' };
+const plurals = new Intl.PluralRules('ru');
 const localEndpoint = localCheckEndpoint(location);
 const warning = byId('storage-warning');
 const fields = ['label', 'url', 'deviceId', 'relay'];
@@ -98,7 +102,7 @@ function action(label, className, glyph, click) {
   return button;
 }
 
-function deviceCard(profile) {
+function deviceCard(profile, index) {
   const card = document.createElement('article');
   card.className = 'device-card';
   card.dataset.id = profile.id;
@@ -122,12 +126,20 @@ function deviceCard(profile) {
   actions.append(connect);
   if (profile.deviceId) actions.append(action('Разбудить', 'btn btn-plain', 'power', button => openWake(profile, button)));
   card.append(mark, info, edit, actions);
+  if (index === 0) {
+    card.classList.add('device-featured');
+    card.append(illustration.content.cloneNode(true));
+  }
   return card;
 }
 
 function render() {
   empty.hidden = profiles.length > 0;
   addTop.hidden = !profiles.length;
+  const count = profiles.length;
+  const summary = byId('device-summary');
+  summary.hidden = !count;
+  summary.textContent = count ? count + ' ' + profileForms[plurals.select(count)] + ' на этом устройстве' : '';
   byId('check-local-first').hidden = !localEndpoint;
   byId('setup-first').hidden = Boolean(localEndpoint);
   const checkInGuide = Boolean(localEndpoint && profiles.length);
