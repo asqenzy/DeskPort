@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { once } from 'node:events';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
@@ -227,7 +228,7 @@ function retryLater(res, now, next) {
 export async function startRelay() {
   let raw = {};
   if (process.env.DESKPORT_CONFIG) {
-    try { raw = JSON.parse(await readFile(process.env.DESKPORT_CONFIG, 'utf8')); }
+    try { raw = JSON.parse((await readFile(process.env.DESKPORT_CONFIG, 'utf8')).replace(/^\uFEFF/, '')); }
     catch { throw new Error('Не удалось прочитать конфигурацию. Проверьте путь, права и синтаксис JSON.'); }
   }
   if (process.env.DESKPORT_PORT !== undefined) raw.port = Number(process.env.DESKPORT_PORT);
@@ -241,11 +242,20 @@ export async function startRelay() {
     const { attachScreenBridge } = await import('../server/screen-bridge.mjs');
     attachScreenBridge(server, { targetHost: process.env.DESKPORT_VNC_HOST ?? '127.0.0.1', targetPort, allowedOrigins: [origin] });
   }
-  server.once('error', () => { console.error('Не удалось открыть HTTP-порт ретранслятора.'); process.exitCode = 1; });
-  server.listen(config.port, '127.0.0.1', () => console.log('DeskPort слушает 127.0.0.1:' + config.port));
+  try {
+    await once(server.listen(config.port, '127.0.0.1'), 'listening');
+  } catch (error) {
+    await new Promise(resolveClosed => server.close(resolveClosed));
+    throw error;
+  }
   return server;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  startRelay().catch(error => { console.error(error.message); process.exitCode = 1; });
+  startRelay()
+    .then(server => console.log('DeskPort слушает 127.0.0.1:' + server.address().port))
+    .catch(error => {
+      console.error(error.code === 'EADDRINUSE' ? 'Порт DeskPort уже занят. Выберите другой порт или остановите предыдущий экземпляр.' : error.message);
+      process.exitCode = 1;
+    });
 }
