@@ -1,5 +1,5 @@
 {
-  "port": 8787,
+  "port": null,
   "screenOrigin": "",
   "vncHost": "127.0.0.1",
   "vncPort": 5900,
