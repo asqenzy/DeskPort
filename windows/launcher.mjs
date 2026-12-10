@@ -126,12 +126,18 @@ async function launch() {
     }
   }
   const server = requestedPort === null ? await bindFirstFree(screenOrigin) : await bindFixed(requestedPort, screenOrigin);
-  const localUrl = 'http://127.0.0.1:' + server.address().port;
+  const upstream = '127.0.0.1:' + server.address().port;
+  const localUrl = 'http://' + upstream;
   // startRelay validates the exact origin before it starts listening.
   const configuredOrigin = new URL(env.DESKPORT_SCREEN_ORIGIN);
   const url = (configuredOrigin.protocol === 'https:' ? configuredOrigin.origin : localUrl) + '/';
   console.log('Откройте ' + url);
-  console.log('Команда Tailscale для этого порта — tailscale serve --bg ' + localUrl);
+  console.log('Локальная диагностика — ' + localUrl + '/api/health');
+  if (configuredOrigin.protocol === 'https:') {
+    console.log('HTTPS-адрес DeskPort в вашей сети — ' + configuredOrigin.origin);
+  }
+  console.log('Строка для Caddy на этом компьютере — reverse_proxy ' + upstream);
+  console.log('Настройка доступа через WireGuard — docs/free-network.md');
   console.log('Чтобы завершить работу DeskPort, нажмите Ctrl+C в этом окне.');
   if (!process.argv.includes('--no-browser')) {
     try {
