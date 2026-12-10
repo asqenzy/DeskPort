@@ -7,6 +7,35 @@ import { createMagicPacket } from '../relay/wol.mjs';
 
 const storageKey = 'deskport.profiles.v1';
 
+test('открывает локальный экран без профиля и предлагает настройку телефона', async ({ page }) => {
+  await page.goto('/');
+  const check = page.getByRole('button', { name: 'Проверить этот ПК', exact: true });
+  await expect(check).toBeVisible();
+  await check.click();
+  const session = page.getByRole('dialog', { name: 'Этот компьютер' });
+  await expect(session).toBeVisible();
+  await session.getByRole('button', { name: 'Завершить сеанс' }).click();
+  await expect(check).toBeFocused();
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBeNull();
+  await expect(page.getByRole('link', { name: 'Настроить на ПК' })).toHaveAttribute('href', '/help.html#local');
+  await expect(page.getByRole('link', { name: 'Настроить доступ с телефона' })).toHaveAttribute('href', '/help.html#remote');
+  await expect(page.getByRole('link', { name: 'Инструкция по бесплатной настройке' })).toHaveAttribute('href', '/help.html');
+});
+
+test('на телефоне по HTTPS предлагает настройку и адрес своего шлюза', async ({ page, request, baseURL }) => {
+  // Serve the production bundle at a reserved test hostname without an external DNS request.
+  await page.route('https://deskport.invalid/**', async route => {
+    const url = new URL(route.request().url());
+    const response = await request.get(new URL(url.pathname + url.search, baseURL).href);
+    await route.fulfill({ response });
+  });
+  await page.goto('https://deskport.invalid/');
+  await expect(page.getByRole('button', { name: 'Проверить этот ПК' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Настроить подключение' })).toHaveAttribute('href', '/help.html');
+  await page.getByRole('button', { name: 'Добавить компьютер' }).click();
+  await expect(page.locator('#profile-form [name=url]')).toHaveValue('wss://deskport.invalid/screen');
+});
+
 test('сохраняет и редактирует профили, подтверждает удаление и управляет фокусом', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Добавьте первый компьютер' })).toBeVisible();
@@ -23,7 +52,7 @@ test('сохраняет и редактирует профили, подтве�
   await expect(endpoint).toHaveAttribute('aria-invalid', 'true');
   await expect(endpoint).toBeFocused();
   await expect(form.getByRole('alert')).toBeVisible();
-  await endpoint.fill('wss://private.example.test/screen');
+  await endpoint.fill('https://private.example.test/');
   await save.click();
   await expect(page.getByRole('button', { name: 'Подключиться' })).toBeFocused();
   await page.getByRole('button', { name: 'Настроить профиль «Мой компьютер»' }).click();
@@ -48,6 +77,7 @@ test('сохраняет и редактирует профили, подтве�
   await expect(page.locator('.device-card')).toHaveCount(1);
   const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
   expect(stored.map(item => item.label)).toEqual(['Рабочая станция']);
+  expect(stored[0].url).toBe('wss://private.example.test/screen');
   expect(Object.keys(stored[0]).sort()).toEqual(['deviceId', 'id', 'label', 'relay', 'url']);
   expect(JSON.stringify(stored)).not.toContain('temporary-secret');
 });
