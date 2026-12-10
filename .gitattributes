@@ -1,0 +1,4 @@
+* text=auto
+*.png binary
+*.cmd text eol=crlf
+*.sh text eol=lf
