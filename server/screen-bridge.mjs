@@ -45,11 +45,21 @@ export function attachScreenBridge(server, { targetHost = '127.0.0.1', targetPor
   }
 
   server.on('upgrade', upgrade);
+  const httpClose = server.close;
+  let closed = false;
   function close() {
+    if (closed) return;
+    closed = true;
     server.off('upgrade', upgrade);
     for (const ws of sockets.clients) ws.terminate();
     sockets.close();
+    server.close = httpClose;
   }
-  server.once('close', close);
+  // An HTTP server waits for upgraded sockets before emitting 'close'.
+  // Release those sockets first, including connections still waiting for VNC.
+  server.close = function closeWithScreenSessions(callback) {
+    close();
+    return httpClose.call(this, callback);
+  };
   return { close };
 }
