@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   desktop-and-mobile:
+    if: github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     container:
@@ -26,7 +27,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -37,7 +37,7 @@ jobs:
         run: DESKPORT_REAL_VNC=1 bash scripts/ci-x11.sh
 
   windows-portable:
-    if: github.event_name == 'workflow_dispatch' && inputs.windows_package
+    if: github.event.repository.private == false && github.event_name == 'workflow_dispatch' && inputs.windows_package
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -47,11 +47,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run package:windows
-      - run: ./scripts/smoke-windows.ps1 -Archive ./release/DeskPort-0.1.0-windows-x64.zip -ScratchDirectory $env:RUNNER_TEMP
+      - name: Smoke-test the packaged version
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          ./scripts/smoke-windows.ps1 -Archive "./release/DeskPort-$version-windows-x64.zip" -ScratchDirectory $env:RUNNER_TEMP
       - name: Package the source checkout for offline development
         shell: bash
         run: |
@@ -61,6 +64,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deskport-windows-x64
+          retention-days: 1
           path: |
             release/*.zip
             release/*.sha256
